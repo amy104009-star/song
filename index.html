@@ -436,6 +436,7 @@
   }
   [data-playlist-theme] :is(.card p, small, .copy-song-title, .status, .songs-empty, .radio-filters h2) { color: var(--ink); }
   [data-playlist-theme] .filter-row { --chip-bg: var(--theme-accent); }
+  .playlist-header h1 { max-width: 100%; overflow-wrap: anywhere; }
 </style>
 <script id="header-photo-settings" type="application/json">null</script>
 <script>
@@ -491,7 +492,7 @@
 <main>
   <header class="playlist-header">
     <div class="playlist-title">
-      <h1>北村<span>歌單</span></h1>
+      <h1 id="public-playlist-title">北村<span>歌單</span></h1>
     </div>
     <div class="actions">
       <button id="open-draw" class="primary">🎲 隨機選歌</button>
@@ -1051,7 +1052,31 @@ function applyPlaylistTheme(theme) {
   root.dataset.playlistTheme = "custom";
 }
 
+const playlistTitleFonts = {
+  original: '"Noto Serif TC", "Songti TC", "Microsoft JhengHei", serif',
+  sans: '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif',
+  serif: '"Songti TC", "PMingLiU", "Noto Serif TC", serif',
+  kai: '"Kaiti TC", DFKai-SB, KaiTi, "Noto Serif TC", serif',
+  rounded: '"Hiragino Maru Gothic ProN", "PingFang TC", "Microsoft JhengHei", sans-serif',
+};
+const publicTitle = $("public-playlist-title");
+const originalTitleNodes = [...publicTitle.childNodes];
+function applyPlaylistTitle(style) {
+  if (typeof style?.title === "string" && style.title.trim() && Object.hasOwn(playlistTitleFonts, style.font) &&
+    [400, 600, 800].includes(style.weight) && Number.isInteger(style.size) && style.size >= 24 && style.size <= 96) {
+    document.title = publicTitle.textContent = $("site-menu-title").textContent = style.title;
+    publicTitle.style.fontFamily = playlistTitleFonts[style.font];
+    publicTitle.style.fontWeight = style.weight;
+    publicTitle.style.fontSize = `min(${style.size}px, ${style.size * .115}vw)`;
+  } else {
+    publicTitle.replaceChildren(...originalTitleNodes);
+    document.title = $("site-menu-title").textContent = publicTitle.textContent;
+    for (const property of ["font-family", "font-weight", "font-size"]) publicTitle.style.removeProperty(property);
+  }
+}
+
 function applyPageBackground(settings) {
+  applyPlaylistTitle(settings?.titleStyle);
   applyPlaylistTheme(settings?.theme);
   const { visible, x, y, opacity, custom, photoVersion } = settings;
   if (![0, 1].includes(visible) || ![x, y, opacity].every((value) => Number.isInteger(value) && value >= 0 && value <= 100)) return;
