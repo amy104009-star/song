@@ -168,6 +168,13 @@ if (backgroundSettings.theme != null && !["background", "surface", "accent", "in
   typeof backgroundSettings.theme[key] === "string" && /^#[0-9a-f]{6}$/i.test(backgroundSettings.theme[key]))) {
   throw new Error("Invalid public playlist theme");
 }
+const titleStyle = backgroundSettings.titleStyle;
+if (titleStyle != null && (typeof titleStyle.title !== "string" || !titleStyle.title.trim() ||
+  titleStyle.title.length > 60 || !["original", "sans", "serif", "kai", "rounded"].includes(titleStyle.font) ||
+  ![400, 600, 800].includes(titleStyle.weight) || !Number.isInteger(titleStyle.size) ||
+  titleStyle.size < 24 || titleStyle.size > 96)) {
+  throw new Error("Invalid public playlist title style");
+}
 let customBackground;
 if (backgroundSettings.visible && backgroundSettings.custom) {
   const response = await fetch(`${pageBackgroundApi}/photo?v=${backgroundSettings.photoVersion}`, { signal: AbortSignal.timeout(15000) });
