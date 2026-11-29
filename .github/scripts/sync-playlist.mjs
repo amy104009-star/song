@@ -4,7 +4,8 @@ import { mkdir, readFile, writeFile, appendFile } from "node:fs/promises";
 const languages = new Set(["中文", "台語", "粵語", "英文", "韓文", "日文", "越南文"]);
 const seedPattern = /(<script id="seed" type="application\/json">)([\s\S]*?)(<\/script>)/;
 const template = (await readFile("public-template/index.html", "utf8")).replaceAll("\r\n", "\n");
-if (!template.includes("titleWithoutVersion(song.title)") || !template.includes("titleLength(baseTitle)")) {
+if (!template.includes("titleWithoutVersion(song.title)") || !template.includes("titleLength(baseTitle)") ||
+  !template.includes('return "艾薇塔";')) {
   throw new Error("The public template is missing version-aware title grouping");
 }
 if (!template.includes("<title>北村歌單</title>")) {
