@@ -616,6 +616,11 @@ function groupOrder(group) {
   return group || Infinity;
 }
 
+function titleWithoutVersion(title) {
+  const base = title.replace(/(?:\s*(?:\([^()]*\)|（[^（）]*）|\[[^\[\]]*\]|【[^【】]*】))+\s*$/u, "").trim();
+  return /[\p{L}\p{N}]/u.test(base) ? base : title;
+}
+
 function titleLength(title) {
   const characters = titleSegmenter
     ? Array.from(titleSegmenter.segment(title), ({ segment }) => segment)
@@ -857,7 +862,8 @@ function renderSongs() {
   $("songs-empty").hidden = visible.length > 0;
   const groups = new Map();
   for (const song of visible) {
-    const group = isEnglishTitle(song.title) ? englishGroup : titleLength(song.title);
+    const baseTitle = titleWithoutVersion(song.title);
+    const group = isEnglishTitle(baseTitle) ? englishGroup : titleLength(baseTitle);
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push(song);
   }
