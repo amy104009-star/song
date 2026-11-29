@@ -617,6 +617,7 @@ function groupOrder(group) {
 }
 
 function titleWithoutVersion(title) {
+  if (/^艾薇塔\s+Evita(?:\s*《[^》]*》)?\s*$/iu.test(title)) return "艾薇塔";
   const base = title.replace(/(?:\s*(?:\([^()]*\)|（[^（）]*）|\[[^\[\]]*\]|【[^【】]*】))+\s*$/u, "").trim();
   return /[\p{L}\p{N}]/u.test(base) ? base : title;
 }
