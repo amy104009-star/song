@@ -182,6 +182,10 @@ if (titleStyle != null && (typeof titleStyle.title !== "string" || !titleStyle.t
   titleStyle.size < 24 || titleStyle.size > 96)) {
   throw new Error("Invalid public playlist title style");
 }
+if (backgroundSettings.musicUrl != null) {
+  const music = new URL(backgroundSettings.musicUrl);
+  if (music.protocol !== "https:" || music.username || music.password) throw new Error("Invalid background music URL");
+}
 let customBackground;
 if (backgroundSettings.visible && backgroundSettings.custom) {
   const response = await fetch(`${pageBackgroundApi}/photo?v=${backgroundSettings.photoVersion}`, { signal: AbortSignal.timeout(15000) });
