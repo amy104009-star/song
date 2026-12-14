@@ -443,6 +443,8 @@
   [data-playlist-theme] .filter-row { --chip-bg: var(--theme-accent); }
   .playlist-header h1 { max-width: 100%; overflow-wrap: anywhere; }
   .playlist-music:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .75rem; margin: .75rem 0; padding: .55rem .75rem; background: var(--paper); border: 1px solid var(--line); border-radius: .75rem; }
+  .playlist-music iframe { display: block; width: min(100%, 28rem); min-width: 200px; min-height: 200px; aspect-ratio: 16 / 9; border: 0; flex-basis: 100%; }
+  .playlist-music iframe[hidden] { display: none; }
   .playlist-music audio { width: min(100%, 19rem); height: 2.5rem; }
   .playlist-music-status { margin: 0; font-size: .88rem; }
   [data-playlist-theme] .favorite-song, [data-playlist-theme] .favorite-song:hover { color: var(--ink); }
@@ -512,6 +514,7 @@
   <section id="playlist-music" class="playlist-music" aria-label="背景音樂" hidden>
     <span>♫ 背景音樂</span>
     <audio id="playlist-audio" aria-label="背景音樂播放器" controls loop preload="none"></audio>
+    <iframe id="playlist-youtube" title="YouTube 背景音樂" allow="autoplay; fullscreen" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
     <p id="playlist-music-status" class="playlist-music-status" role="status"></p>
   </section>
   <section class="playlist-marquee" id="playlist-marquee" aria-label="第一條歌單留言" hidden>
@@ -1099,6 +1102,7 @@ function applyPlaylistTitle(style) {
 }
 
 const playlistAudio = $("playlist-audio");
+const playlistYouTube = $("playlist-youtube");
 const playlistMusicStatus = $("playlist-music-status");
 playlistAudio.addEventListener("playing", () => { playlistMusicStatus.textContent = ""; });
 playlistAudio.addEventListener("error", () => {
@@ -1110,7 +1114,30 @@ function applyPlaylistMusic(value) {
     try { url = new URL(value); } catch {}
   }
   const next = url?.protocol === "https:" && !url.username && !url.password ? url.href : null;
-  if (playlistAudio.getAttribute("src") === next) return;
+  const videoId = url?.hostname === "www.youtube.com" && url.pathname === "/watch" ? url.searchParams.get("v") : null;
+  if (next && /^[A-Za-z0-9_-]{11}$/.test(videoId ?? "")) {
+    const embed = "https://www.youtube.com/embed/" + videoId + "?" + new URLSearchParams({
+      autoplay: "1", loop: "1", playlist: videoId, playsinline: "1",
+    });
+    if (playlistYouTube.getAttribute("src") === embed) return;
+    playlistAudio.pause();
+    playlistAudio.removeAttribute("src");
+    playlistAudio.load();
+    playlistAudio.hidden = true;
+    playlistYouTube.hidden = false;
+    playlistYouTube.src = embed;
+    $("playlist-music").hidden = false;
+    playlistMusicStatus.textContent = "若沒有自動播放，請按影片的播放鍵。";
+    return;
+  }
+  if (playlistYouTube.hasAttribute("src")) playlistYouTube.removeAttribute("src");
+  playlistYouTube.hidden = true;
+  playlistAudio.hidden = false;
+  $("playlist-music").hidden = !next;
+  if (playlistAudio.getAttribute("src") === next) {
+    if (!next) playlistMusicStatus.textContent = "";
+    return;
+  }
   playlistAudio.pause();
   playlistMusicStatus.textContent = "";
   $("playlist-music").hidden = !next;
