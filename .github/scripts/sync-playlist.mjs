@@ -8,6 +8,9 @@ if (!template.includes("titleWithoutVersion(song.title)") || !template.includes(
   !template.includes('return "艾薇塔";')) {
   throw new Error("The public template is missing version-aware title grouping");
 }
+if (!template.includes("var(--copy-icon-surface, #fff7df)")) {
+  throw new Error("The public template is missing themed copy icons");
+}
 if (!template.includes("<title>北村歌單</title>")) {
   throw new Error("The public playlist has an unexpected title");
 }
