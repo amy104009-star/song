@@ -183,6 +183,7 @@ if (titleStyle != null && (typeof titleStyle.title !== "string" || !titleStyle.t
   throw new Error("Invalid public playlist title style");
 }
 if (!template.includes('id="playlist-youtube"')) throw new Error("The public template is missing the YouTube music player");
+if (!template.includes('id="playlist-music-grip"')) throw new Error("The public template is missing the movable music player");
 if (backgroundSettings.musicUrl != null) {
   const music = new URL(backgroundSettings.musicUrl);
   if (music.protocol !== "https:" || music.username || music.password) throw new Error("Invalid background music URL");
