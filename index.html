@@ -442,17 +442,17 @@
   [data-playlist-theme] .copy-song-title:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   [data-playlist-theme] .filter-row { --chip-bg: var(--theme-accent); }
   .playlist-header h1 { max-width: 100%; overflow-wrap: anywhere; }
-  .playlist-music:not([hidden]) { position: fixed; z-index: 35; inset: auto max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) auto; box-sizing: border-box; width: min(27rem, calc(100vw - 1.5rem)); padding: .55rem .75rem; background: var(--paper); border: 1px solid var(--line); border-radius: .85rem; box-shadow: 0 6px 22px #0003; }
+  .playlist-music:not([hidden]) { position: fixed; z-index: 35; inset: auto max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) auto; box-sizing: border-box; width: min(15rem, calc(100vw - 1.5rem)); padding: .4rem .55rem; background: color-mix(in srgb, var(--paper) var(--music-opacity, 95%), transparent); border: 1px solid var(--line); border-radius: .85rem; box-shadow: 0 6px 22px #0003; }
   .playlist-music[data-collapsed] { width: auto; padding: 0; border-radius: 50%; }
   .playlist-music[data-collapsed] .playlist-music-grip { display: none; }
-  .playlist-music[data-collapsed] #playlist-music-toggle { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 1.25rem; }
+  .playlist-music[data-collapsed] #playlist-music-toggle { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 1.25rem; }
   .playlist-music-bar { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
   .playlist-music-grip { cursor: grab; touch-action: none; user-select: none; }
   .playlist-music-grip:active { cursor: grabbing; }
   .playlist-music-body:not([hidden]) { margin-top: .45rem; max-height: 65vh; overflow: auto; }
-  .playlist-music iframe { display: block; width: min(100%, 28rem); min-width: 200px; min-height: 200px; aspect-ratio: 16 / 9; border: 0; flex-basis: 100%; }
+  .playlist-music iframe { display: block; width: 100%; min-width: 200px; min-height: 200px; aspect-ratio: 16 / 9; border: 0; flex-basis: 100%; }
   .playlist-music iframe[hidden] { display: none; }
-  .playlist-music audio { width: min(100%, 19rem); height: 2.5rem; }
+  .playlist-music audio { width: 100%; height: 2.25rem; }
   .playlist-music-status { margin: 0; font-size: .88rem; }
   [data-playlist-theme] .favorite-song, [data-playlist-theme] .favorite-song:hover { color: var(--ink); }
   [data-playlist-theme] .favorite-song[aria-pressed="true"] { color: color-mix(in srgb, var(--ink) 76%, var(--theme-accent)); }
@@ -518,12 +518,12 @@
       <button id="open-draw" class="primary">🎲 隨機選歌</button>
     </div>
   </header>
-  <section id="playlist-music" class="playlist-music" aria-label="背景音樂" hidden>
+  <section id="playlist-music" class="playlist-music" aria-label="背景音樂" data-collapsed hidden>
     <div class="playlist-music-bar">
       <button type="button" class="playlist-music-grip" id="playlist-music-grip" aria-label="移動背景音樂浮窗，可拖曳或用方向鍵">⠿ ♫ 背景音樂</button>
-      <button type="button" id="playlist-music-toggle" aria-controls="playlist-music-body" aria-expanded="true">收起</button>
+      <button type="button" id="playlist-music-toggle" aria-controls="playlist-music-body" aria-expanded="false" aria-label="展開背景音樂">♫</button>
     </div>
-    <div class="playlist-music-body" id="playlist-music-body">
+    <div class="playlist-music-body" id="playlist-music-body" hidden>
     <audio id="playlist-audio" aria-label="背景音樂播放器" controls controlslist="nodownload" loop preload="auto"></audio>
     <iframe id="playlist-youtube" title="YouTube 背景音樂" allow="autoplay; fullscreen" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
     <p id="playlist-music-status" class="playlist-music-status" role="status"></p>
@@ -1225,6 +1225,9 @@ function applyPlaylistMusic(value) {
 }
 
 function applyPageBackground(settings) {
+  const musicOpacity = settings?.musicOpacity;
+  musicFloat.style.setProperty("--music-opacity",
+    (Number.isInteger(musicOpacity) && musicOpacity >= 25 && musicOpacity <= 100 ? musicOpacity : 95) + "%");
   applyPlaylistMusic(settings?.musicUrl);
   applyPlaylistTitle(settings?.titleStyle);
   applyPlaylistTheme(settings?.theme);
