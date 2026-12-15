@@ -185,6 +185,7 @@ if (titleStyle != null && (typeof titleStyle.title !== "string" || !titleStyle.t
 if (!template.includes('id="playlist-youtube"')) throw new Error("The public template is missing the YouTube music player");
 if (!template.includes('id="playlist-music-grip"')) throw new Error("The public template is missing the movable music player");
 if (!template.includes('controlslist="nodownload"') || !template.includes("playlistYouTube.dataset.embed")) throw new Error("The public template is missing the updated audio controls");
+if (!template.includes("function moveMusicDrag(")) throw new Error("The public template is missing music note dragging");
 if (backgroundSettings.musicOpacity != null &&
   (!Number.isInteger(backgroundSettings.musicOpacity) || backgroundSettings.musicOpacity < 25 || backgroundSettings.musicOpacity > 100)) {
   throw new Error("Invalid music player opacity");
