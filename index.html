@@ -442,7 +442,12 @@
   [data-playlist-theme] .copy-song-title:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
   [data-playlist-theme] .filter-row { --chip-bg: var(--theme-accent); }
   .playlist-header h1 { max-width: 100%; overflow-wrap: anywhere; }
-  .playlist-music:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem .75rem; margin: .75rem 0; padding: .55rem .75rem; background: var(--paper); border: 1px solid var(--line); border-radius: .75rem; }
+  .playlist-music:not([hidden]) { position: fixed; z-index: 35; inset: auto max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) auto; box-sizing: border-box; width: min(27rem, calc(100vw - 1.5rem)); padding: .55rem .75rem; background: var(--paper); border: 1px solid var(--line); border-radius: .85rem; box-shadow: 0 6px 22px #0003; }
+  .playlist-music[data-collapsed] { width: max-content; max-width: calc(100vw - 1.5rem); }
+  .playlist-music-bar { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
+  .playlist-music-grip { cursor: grab; touch-action: none; user-select: none; }
+  .playlist-music-grip:active { cursor: grabbing; }
+  .playlist-music-body:not([hidden]) { margin-top: .45rem; max-height: 65vh; overflow: auto; }
   .playlist-music iframe { display: block; width: min(100%, 28rem); min-width: 200px; min-height: 200px; aspect-ratio: 16 / 9; border: 0; flex-basis: 100%; }
   .playlist-music iframe[hidden] { display: none; }
   .playlist-music audio { width: min(100%, 19rem); height: 2.5rem; }
@@ -512,10 +517,15 @@
     </div>
   </header>
   <section id="playlist-music" class="playlist-music" aria-label="背景音樂" hidden>
-    <span>♫ 背景音樂</span>
+    <div class="playlist-music-bar">
+      <button type="button" class="playlist-music-grip" id="playlist-music-grip" aria-label="移動背景音樂浮窗，可拖曳或用方向鍵">⠿ ♫ 背景音樂</button>
+      <button type="button" id="playlist-music-toggle" aria-controls="playlist-music-body" aria-expanded="true">收起</button>
+    </div>
+    <div class="playlist-music-body" id="playlist-music-body">
     <audio id="playlist-audio" aria-label="背景音樂播放器" controls loop preload="none"></audio>
     <iframe id="playlist-youtube" title="YouTube 背景音樂" allow="autoplay; fullscreen" referrerpolicy="strict-origin-when-cross-origin" hidden></iframe>
     <p id="playlist-music-status" class="playlist-music-status" role="status"></p>
+    </div>
   </section>
   <section class="playlist-marquee" id="playlist-marquee" aria-label="第一條歌單留言" hidden>
     <div class="marquee-window"><p id="marquee-text" class="marquee-text"></p></div>
@@ -1101,10 +1111,55 @@ function applyPlaylistTitle(style) {
   }
 }
 
+const musicFloat = $("playlist-music");
+const musicGrip = $("playlist-music-grip");
+const musicToggle = $("playlist-music-toggle");
+let musicDrag = null;
+function moveMusicFloat(left, top) {
+  const clamp = (n, size, available) => Math.min(Math.max(0, available - size), Math.max(0, n));
+  musicFloat.style.inset = `${clamp(top, musicFloat.offsetHeight, window.innerHeight)}px auto auto ${clamp(left, musicFloat.offsetWidth, window.innerWidth)}px`;
+}
+function keepMusicFloatOnScreen() {
+  if (musicFloat.hidden || !musicFloat.style.inset) return;
+  const { left, top } = musicFloat.getBoundingClientRect();
+  moveMusicFloat(left, top);
+}
+musicToggle.addEventListener("click", () => {
+  const collapsed = musicFloat.toggleAttribute("data-collapsed");
+  $("playlist-music-body").hidden = collapsed;
+  musicToggle.textContent = collapsed ? "展開" : "收起";
+  musicToggle.setAttribute("aria-expanded", String(!collapsed));
+  keepMusicFloatOnScreen();
+});
+musicGrip.addEventListener("pointerdown", (event) => {
+  if (!event.isPrimary || event.button !== 0) return;
+  const { left, top } = musicFloat.getBoundingClientRect();
+  musicDrag = { id: event.pointerId, x: event.clientX - left, y: event.clientY - top };
+  musicGrip.setPointerCapture(event.pointerId);
+});
+musicGrip.addEventListener("pointermove", (event) => {
+  if (musicDrag?.id === event.pointerId) moveMusicFloat(event.clientX - musicDrag.x, event.clientY - musicDrag.y);
+});
+musicGrip.addEventListener("lostpointercapture", () => { musicDrag = null; });
+musicGrip.addEventListener("keydown", (event) => {
+  const direction = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[event.key];
+  if (!Array.isArray(direction)) return;
+  event.preventDefault();
+  const { left, top } = musicFloat.getBoundingClientRect();
+  moveMusicFloat(left + direction[0], top + direction[1]);
+});
+window.addEventListener("resize", keepMusicFloatOnScreen);
 const playlistAudio = $("playlist-audio");
+let retryMusicOnInteraction = false;
+document.addEventListener("click", (event) => {
+  if (!retryMusicOnInteraction || musicFloat.contains(event.target) || !playlistAudio.paused) return;
+  if (!event.isTrusted) return;
+  retryMusicOnInteraction = false;
+  playlistAudio.play().catch(() => {});
+});
 const playlistYouTube = $("playlist-youtube");
 const playlistMusicStatus = $("playlist-music-status");
-playlistAudio.addEventListener("playing", () => { playlistMusicStatus.textContent = ""; });
+playlistAudio.addEventListener("playing", () => { retryMusicOnInteraction = false; playlistMusicStatus.textContent = ""; });
 playlistAudio.addEventListener("error", () => {
   if (playlistAudio.hasAttribute("src")) playlistMusicStatus.textContent = "背景音樂暫時無法播放。";
 });
@@ -1125,8 +1180,10 @@ function applyPlaylistMusic(value) {
     playlistAudio.load();
     playlistAudio.hidden = true;
     playlistYouTube.hidden = false;
+    retryMusicOnInteraction = false;
     playlistYouTube.src = embed;
     $("playlist-music").hidden = false;
+    keepMusicFloatOnScreen();
     playlistMusicStatus.textContent = "若沒有自動播放，請按影片的播放鍵。";
     return;
   }
@@ -1146,9 +1203,12 @@ function applyPlaylistMusic(value) {
     playlistAudio.load();
     return;
   }
+  retryMusicOnInteraction = false;
   playlistAudio.src = next;
+  keepMusicFloatOnScreen();
   playlistAudio.play().catch((error) => {
     if (playlistAudio.getAttribute("src") !== next || error.name === "AbortError") return;
+    retryMusicOnInteraction = error.name === "NotAllowedError";
     playlistMusicStatus.textContent = error.name === "NotAllowedError"
       ? "點播放鍵即可播放背景音樂。" : "背景音樂暫時無法播放。";
   });
