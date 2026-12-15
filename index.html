@@ -1129,6 +1129,10 @@ function keepMusicFloatOnScreen() {
 musicToggle.addEventListener("click", () => {
   const collapsed = musicFloat.toggleAttribute("data-collapsed");
   $("playlist-music-body").hidden = collapsed;
+  if (playlistYouTube.dataset.embed) {
+    if (collapsed) playlistYouTube.removeAttribute("src");
+    else playlistYouTube.src = playlistYouTube.dataset.embed;
+  }
   musicToggle.textContent = collapsed ? "♫" : "收起";
   musicToggle.setAttribute("aria-label", collapsed ? "展開背景音樂" : "收起背景音樂");
   musicToggle.setAttribute("aria-expanded", String(!collapsed));
@@ -1178,20 +1182,22 @@ function applyPlaylistMusic(value) {
     const embed = "https://www.youtube.com/embed/" + videoId + "?" + new URLSearchParams({
       autoplay: "1", loop: "1", playlist: videoId, playsinline: "1",
     });
-    if (playlistYouTube.getAttribute("src") === embed) return;
+    if (playlistYouTube.dataset.embed === embed) return;
     playlistAudio.pause();
     playlistAudio.removeAttribute("src");
     playlistAudio.load();
     playlistAudio.hidden = true;
     playlistYouTube.hidden = false;
     retryMusicOnInteraction = false;
-    playlistYouTube.src = embed;
+    playlistYouTube.dataset.embed = embed;
+    if (!musicFloat.hasAttribute("data-collapsed")) playlistYouTube.src = embed;
     $("playlist-music").hidden = false;
     keepMusicFloatOnScreen();
     playlistMusicStatus.textContent = "若沒有自動播放，請按影片的播放鍵。";
     return;
   }
   if (playlistYouTube.hasAttribute("src")) playlistYouTube.removeAttribute("src");
+  delete playlistYouTube.dataset.embed;
   playlistYouTube.hidden = true;
   playlistAudio.hidden = false;
   $("playlist-music").hidden = !next;
