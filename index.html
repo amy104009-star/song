@@ -445,7 +445,7 @@
   .playlist-music:not([hidden]) { position: fixed; z-index: 35; inset: auto max(.75rem, env(safe-area-inset-right)) max(.75rem, env(safe-area-inset-bottom)) auto; box-sizing: border-box; width: min(15rem, calc(100vw - 1.5rem)); padding: .4rem .55rem; background: color-mix(in srgb, var(--paper) var(--music-opacity, 95%), transparent); border: 1px solid var(--line); border-radius: .85rem; box-shadow: 0 6px 22px #0003; }
   .playlist-music[data-collapsed] { width: auto; padding: 0; border-radius: 50%; }
   .playlist-music[data-collapsed] .playlist-music-grip { display: none; }
-  .playlist-music[data-collapsed] #playlist-music-toggle { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 1.25rem; }
+  .playlist-music[data-collapsed] #playlist-music-toggle { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); font-size: 1.25rem; touch-action: none; cursor: grab; user-select: none; }
   .playlist-music-bar { display: flex; align-items: center; justify-content: space-between; gap: .65rem; }
   .playlist-music-grip { cursor: grab; touch-action: none; user-select: none; }
   .playlist-music-grip:active { cursor: grabbing; }
@@ -1117,6 +1117,7 @@ const musicFloat = $("playlist-music");
 const musicGrip = $("playlist-music-grip");
 const musicToggle = $("playlist-music-toggle");
 let musicDrag = null;
+let ignoreMusicToggleClick = false;
 function moveMusicFloat(left, top) {
   const clamp = (n, size, available) => Math.min(Math.max(0, available - size), Math.max(0, n));
   musicFloat.style.inset = `${clamp(top, musicFloat.offsetHeight, window.innerHeight)}px auto auto ${clamp(left, musicFloat.offsetWidth, window.innerWidth)}px`;
@@ -1126,7 +1127,8 @@ function keepMusicFloatOnScreen() {
   const { left, top } = musicFloat.getBoundingClientRect();
   moveMusicFloat(left, top);
 }
-musicToggle.addEventListener("click", () => {
+musicToggle.addEventListener("click", (event) => {
+  if (ignoreMusicToggleClick && event.detail !== 0) return;
   const collapsed = musicFloat.toggleAttribute("data-collapsed");
   $("playlist-music-body").hidden = collapsed;
   if (playlistYouTube.dataset.embed) {
@@ -1138,16 +1140,30 @@ musicToggle.addEventListener("click", () => {
   musicToggle.setAttribute("aria-expanded", String(!collapsed));
   keepMusicFloatOnScreen();
 });
-musicGrip.addEventListener("pointerdown", (event) => {
+function startMusicDrag(event) {
   if (!event.isPrimary || event.button !== 0) return;
   const { left, top } = musicFloat.getBoundingClientRect();
-  musicDrag = { id: event.pointerId, x: event.clientX - left, y: event.clientY - top };
-  musicGrip.setPointerCapture(event.pointerId);
-});
-musicGrip.addEventListener("pointermove", (event) => {
-  if (musicDrag?.id === event.pointerId) moveMusicFloat(event.clientX - musicDrag.x, event.clientY - musicDrag.y);
-});
-musicGrip.addEventListener("lostpointercapture", () => { musicDrag = null; });
+  ignoreMusicToggleClick = false;
+  musicDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, left, top, moved: false };
+  event.currentTarget.setPointerCapture(event.pointerId);
+}
+function moveMusicDrag(event) {
+  if (musicDrag?.id !== event.pointerId) return;
+  const dx = event.clientX - musicDrag.x;
+  const dy = event.clientY - musicDrag.y;
+  if (!musicDrag.moved && Math.hypot(dx, dy) < 5) return;
+  musicDrag.moved = true;
+  if (event.currentTarget === musicToggle) ignoreMusicToggleClick = true;
+  moveMusicFloat(musicDrag.left + dx, musicDrag.top + dy);
+}
+for (const handle of [musicGrip, musicToggle]) {
+  handle.addEventListener("pointerdown", (event) => {
+    if (handle === musicGrip || musicFloat.hasAttribute("data-collapsed")) startMusicDrag(event);
+    else ignoreMusicToggleClick = false;
+  });
+  handle.addEventListener("pointermove", moveMusicDrag);
+  handle.addEventListener("lostpointercapture", () => { musicDrag = null; });
+}
 musicGrip.addEventListener("keydown", (event) => {
   const direction = { ArrowLeft: [-16, 0], ArrowRight: [16, 0], ArrowUp: [0, -16], ArrowDown: [0, 16] }[event.key];
   if (!Array.isArray(direction)) return;
