@@ -186,6 +186,7 @@ if (!template.includes('id="playlist-youtube"')) throw new Error("The public tem
 if (!template.includes('id="playlist-music-grip"')) throw new Error("The public template is missing the movable music player");
 if (!template.includes('controlslist="nodownload"') || !template.includes("playlistYouTube.dataset.embed")) throw new Error("The public template is missing the updated audio controls");
 if (!template.includes("function moveMusicDrag(")) throw new Error("The public template is missing music note dragging");
+if (!template.includes("settings?.musicFloatVisible")) throw new Error("The public template is missing the music float visibility setting");
 if (backgroundSettings.musicOpacity != null &&
   (!Number.isInteger(backgroundSettings.musicOpacity) || backgroundSettings.musicOpacity < 25 || backgroundSettings.musicOpacity > 100)) {
   throw new Error("Invalid music player opacity");
