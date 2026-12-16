@@ -1187,13 +1187,14 @@ playlistAudio.addEventListener("playing", () => { retryMusicOnInteraction = fals
 playlistAudio.addEventListener("error", () => {
   if (playlistAudio.hasAttribute("src")) playlistMusicStatus.textContent = "背景音樂暫時無法播放。";
 });
-function applyPlaylistMusic(value) {
+function applyPlaylistMusic(value, showFloat) {
   let url = null;
   if (typeof value === "string") {
     try { url = new URL(value); } catch {}
   }
-  const next = url?.protocol === "https:" && !url.username && !url.password ? url.href : null;
+  let next = url?.protocol === "https:" && !url.username && !url.password ? url.href : null;
   const videoId = url?.hostname === "www.youtube.com" && url.pathname === "/watch" ? url.searchParams.get("v") : null;
+  if (!showFloat && videoId) next = null;
   if (next && /^[A-Za-z0-9_-]{11}$/.test(videoId ?? "")) {
     const embed = "https://www.youtube.com/embed/" + videoId + "?" + new URLSearchParams({
       autoplay: "1", loop: "1", playlist: videoId, playsinline: "1",
@@ -1216,14 +1217,14 @@ function applyPlaylistMusic(value) {
   delete playlistYouTube.dataset.embed;
   playlistYouTube.hidden = true;
   playlistAudio.hidden = false;
-  $("playlist-music").hidden = !next;
+  musicFloat.hidden = !next || !showFloat;
   if (playlistAudio.getAttribute("src") === next) {
     if (!next) playlistMusicStatus.textContent = "";
     return;
   }
   playlistAudio.pause();
   playlistMusicStatus.textContent = "";
-  $("playlist-music").hidden = !next;
+  musicFloat.hidden = !next || !showFloat;
   if (!next) {
     playlistAudio.removeAttribute("src");
     playlistAudio.load();
@@ -1244,7 +1245,7 @@ function applyPageBackground(settings) {
   const musicOpacity = settings?.musicOpacity;
   musicFloat.style.setProperty("--music-opacity",
     (Number.isInteger(musicOpacity) && musicOpacity >= 25 && musicOpacity <= 100 ? musicOpacity : 95) + "%");
-  applyPlaylistMusic(settings?.musicUrl);
+  applyPlaylistMusic(settings?.musicUrl, settings?.musicFloatVisible !== false);
   applyPlaylistTitle(settings?.titleStyle);
   applyPlaylistTheme(settings?.theme);
   const { visible, x, y, opacity, custom, photoVersion } = settings;
